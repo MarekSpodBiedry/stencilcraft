@@ -2550,6 +2550,11 @@ impl StencilApp {
             (false, PanelMode::Multiple, Some(anchor)) => {
                 Action::open_at(panel, anchor, DockPlacement::group(true, None))
             }
+            // A panel off the dock joins the everyday panels' group as a tab, where every panel
+            // used to be docked, instead of crowding Properties' group.
+            (false, _, _) if self.workspace.layout().contains(&WorkspacePanel::Transform) => {
+                Action::open_at(panel, WorkspacePanel::Transform, DockPlacement::tab(None))
+            }
             (false, _, _) => Action::open(panel, None),
         }];
         if self.prefs.panel_mode == PanelMode::Single {

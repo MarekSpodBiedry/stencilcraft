@@ -459,14 +459,13 @@ impl StencilApp {
                         }
                     });
                 }
-                ui.horizontal(|ui| {
-                    let _ = TextField::new("New folder name", Bind::bound(&mut new_folder))
-                        .id_salt("library-new-folder")
-                        .placeholder("New folder name")
-                        .limit(80)
-                        .show(ui);
-                    make_folder = button(ui, "New Folder", true);
-                });
+                // The button under its field, so the dock's width never clips it.
+                let _ = TextField::new("New folder name", Bind::bound(&mut new_folder))
+                    .id_salt("library-new-folder")
+                    .placeholder("New folder name")
+                    .limit(80)
+                    .show(ui);
+                make_folder = button(ui, "New Folder", true);
                 if !bin.is_empty() {
                     Divider::horizontal().show(ui);
                     hint(ui, &format!("Recycle Bin ({})", bin.len()));

@@ -2024,7 +2024,7 @@ pub fn default_workspace() -> Arc<Workspace<WorkspacePanel>> {
 }
 
 /// The everyday panels docked under Operations. Few enough that each tab shows its whole name
-/// in the 300 pt dock (a crowded panel strip shrinks every tab to its first letters); every
+/// in the 320 pt dock (a crowded panel strip shrinks every tab to its first letters); every
 /// other panel opens from the Window menu.
 const DOCKED_PANELS: &[WorkspacePanel] = &[
     WorkspacePanel::Transform,
@@ -2071,7 +2071,7 @@ fn workspace_with(strip: Vec<WorkspacePanel>) -> Arc<Workspace<WorkspacePanel>> 
                     // The everyday panels; the rest open from the Window menu.
                     Group::new(strip, 0),
                 ])
-                .with_width(300.0),
+                .with_width(320.0),
             ],
         ),
     );

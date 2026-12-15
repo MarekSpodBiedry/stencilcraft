@@ -348,9 +348,11 @@ pub fn run(req: &CutRequest, doc: &Document) -> Result<Vec<String>, CutError> {
     }
     if let Some(device) = &req.device {
         // The deliberate hardware step: the driver validates again before sending.
-        let transport = TransportSpec::parse(device)
-            .and_then(|spec| spec.open())
-            .map_err(user)?;
+        let spec = TransportSpec::parse(device).map_err(user)?;
+        if !matches!(spec, TransportSpec::File(_) | TransportSpec::Stdout) {
+            stencilcraft_engine::hardware::validate_live_cut(&caps, false).map_err(user)?;
+        }
+        let transport = spec.open().map_err(user)?;
         let mut driver = MachineDriver::new(caps, transport);
         let mut wait = || std::thread::sleep(core::time::Duration::from_millis(2000));
         let report = driver

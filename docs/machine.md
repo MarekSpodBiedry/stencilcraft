@@ -1,5 +1,10 @@
 # Driving cutting machines
 
+**0.1.0 hardware limits:** Bluetooth LE discovery remains available, but sending cut
+jobs over BLE is disabled pending reply-handling verification. Direct cutting on
+Cameo 5 is also disabled until the scale and origin reported in #211 are verified.
+Dry Run and file export do not open a cutter and remain available.
+
 `stencilcraft-machine` encodes cut jobs for vinyl/craft cutters and, when asked
 explicitly, sends them. It covers the Silhouette/Graphtec family that speaks the
 ASCII GP-GL dialect over USB (vendor `0b4d`, plus `3844` for the CAMEO 5 Alpha

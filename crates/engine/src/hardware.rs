@@ -150,6 +150,9 @@ fn execute(
     let caps = machine::DeviceRegistry::builtin()
         .by_id(model)
         .ok_or_else(|| machine::MachineError::Config(format!("Unknown cutter {model}")))?;
+    if *send {
+        validate_live_cut(caps, bluetooth.as_ref().is_some_and(|target| target.ble))?;
+    }
     let clip = match clip_inset_mm {
         None => None,
         Some(inset) if inset.is_finite() && *inset >= 0.0 => {
@@ -345,6 +348,21 @@ pub fn clip_polyline(points: &[(f64, f64)], closed: bool, rect: [f64; 4]) -> Vec
     }
     runs.retain(|r| r.len() >= 2);
     runs
+}
+
+/// Release guard shared by the engine and CLI. Dry runs and exports do not call it.
+pub fn validate_live_cut(
+    caps: &machine::Capabilities,
+    bluetooth_le: bool,
+) -> Result<(), machine::MachineError> {
+    let reason = if caps.id == "cameo-5" {
+        "Direct cutting for this model is disabled while cut size and origin are verified. Dry Run and Export are still available."
+    } else if bluetooth_le {
+        "Sending cuts over Bluetooth LE is disabled while reply handling is verified. Discovery and Dry Run are still available."
+    } else {
+        return Ok(());
+    };
+    Err(machine::MachineError::Config(reason.into()))
 }
 
 /// A device status as the Send tab shows it.
@@ -634,6 +652,26 @@ mod tests {
     }
 
     use super::*;
+    #[test]
+    fn release_guard_refuses_affected_live_cuts() {
+        let registry = machine::DeviceRegistry::builtin();
+        let cameo5 = registry.by_id("cameo-5").unwrap();
+        let cameo4 = registry.by_id("cameo-4-pro").unwrap();
+        assert!(
+            validate_live_cut(cameo5, false)
+                .unwrap_err()
+                .to_string()
+                .contains("size and origin")
+        );
+        assert!(
+            validate_live_cut(cameo4, true)
+                .unwrap_err()
+                .to_string()
+                .contains("Bluetooth LE")
+        );
+        assert!(validate_live_cut(cameo4, false).is_ok());
+    }
+
     #[test]
     fn empty_cut_refused_before_usb() {
         let command = HardwareCommand::Cut {

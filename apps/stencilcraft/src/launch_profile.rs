@@ -25,29 +25,33 @@ pub fn prepare_launch(
 
 /// Requests made by scripts must report failure without waiting for a dialog.
 #[cfg(any(windows, test))]
-pub fn is_interactive(args: &[OsString]) -> bool {
-    !args.iter().any(|arg| {
-        matches!(
-            arg.to_str(),
-            Some("--help" | "-h" | "--version" | "-V" | "--control")
-        )
-    })
+pub fn is_interactive(args: &[OsString], suppress_dialog: bool) -> bool {
+    !suppress_dialog
+        && !args.iter().take_while(|arg| *arg != "--").any(|arg| {
+            matches!(
+                arg.to_str(),
+                Some("--help" | "-h" | "--version" | "-V" | "--control")
+            )
+        })
 }
 
 /// Recovery advice for an interactive launch refused before the GUI starts.
 #[cfg(any(windows, test))]
 pub fn failure_message(error: &ProfileError) -> String {
     let advice = match error {
-        ProfileError::PortableModeUnsupported { marker, path } => {
-            let folder = path.parent().unwrap_or(path);
-            format!(
-                "StencilCraft Nightly uses a separate settings profile and cannot run in portable mode. Remove {marker} from {} and restart StencilCraft Nightly.",
-                folder.display()
-            )
+        ProfileError::PortableModeUnsupported { path, .. } => format!(
+            "{}\n{}\n{}",
+            crate::i18n::t(
+                "StencilCraft Nightly uses a separate settings profile and cannot run in portable mode."
+            ),
+            crate::i18n::t("Remove this portable marker and restart StencilCraft Nightly:"),
+            path.display()
+        ),
+        _ => {
+            crate::i18n::t("StencilCraft could not prepare its launch profile and has not started.")
         }
-        _ => "StencilCraft could not prepare its launch profile and has not started.".to_owned(),
     };
-    format!("{advice}\n\nDetails: {error}")
+    format!("{advice}\n\n{} {error}", crate::i18n::t("Details:"))
 }
 
 #[cfg(test)]
@@ -87,7 +91,7 @@ mod tests {
         let message = super::failure_message(&error);
         assert!(message.contains("cannot run in portable mode"), "{message}");
         assert!(
-            message.contains(&format!("Remove portable.txt from {}", folder.display())),
+            message.contains(&folder.join("portable.txt").display().to_string()),
             "{message}"
         );
         assert!(message.ends_with(&error.to_string()), "{message}");
@@ -97,17 +101,20 @@ mod tests {
 
     #[test]
     fn startup_error_dialog_is_for_interactive_launches_only() {
-        assert!(super::is_interactive(&args(&[])));
-        assert!(super::is_interactive(&craft_nightly::launch_arguments(
-            Path::new(absolute()),
-            &args(&["cut sheet.stencilcraft"])
-        )));
+        assert!(super::is_interactive(&args(&[]), false));
+        assert!(!super::is_interactive(
+            &args(&["cut sheet.stencilcraft"]),
+            true
+        ));
         for flag in ["--help", "-h", "--version", "-V", "--control"] {
-            assert!(!super::is_interactive(&args(&[flag])));
-            assert!(!super::is_interactive(&craft_nightly::launch_arguments(
-                Path::new(absolute()),
-                &args(&[flag])
-            )));
+            assert!(!super::is_interactive(&args(&[flag]), false));
+            assert!(
+                super::is_interactive(
+                    &craft_nightly::launch_arguments(Path::new(absolute()), &args(&[flag])),
+                    false
+                ),
+                "{flag} is a literal file after the Launcher separator"
+            );
         }
     }
 

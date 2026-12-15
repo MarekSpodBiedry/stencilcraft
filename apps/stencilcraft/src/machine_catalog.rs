@@ -53,7 +53,11 @@ pub fn connection_supported(machine: &Capabilities, mode: MakeConnection) -> boo
             MakeConnection::BluetoothLe => {
                 cfg!(all(
                     feature = "bluetooth",
-                    any(target_os = "macos", target_os = "linux")
+                    any(
+                        target_os = "linux",
+                        target_os = "macos",
+                        target_os = "windows"
+                    )
                 )) && machine.firmware.is_some()
                     && machine.bluetooth == Some(true)
             }

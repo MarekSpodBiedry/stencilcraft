@@ -273,19 +273,28 @@ pub fn bluetooth_le_available() -> bool {
             target_os = "macos",
             target_os = "windows"
         )
-    )) && (!cfg!(windows)
-        || std::env::var_os("STENCILCRAFT_WINDOWS_BLE_PREVIEW").as_deref()
-            == Some(std::ffi::OsStr::new("1")))
+    )) && check_ble_preview().is_ok()
 }
 
-#[cfg(all(
-    feature = "bluetooth",
-    any(target_os = "linux", target_os = "macos", target_os = "windows")
-))]
-fn windows_ble_preview_disabled() -> machine::MachineError {
-    machine::MachineError::Config(
+fn check_ble_preview() -> Result<(), machine::MachineError> {
+    let opt_in = if cfg!(windows) {
+        std::env::var_os("STENCILCRAFT_WINDOWS_BLE_PREVIEW")
+    } else {
+        None
+    };
+    windows_ble_preview(cfg!(windows), opt_in.as_deref())
+}
+
+fn windows_ble_preview(
+    windows: bool,
+    opt_in: Option<&std::ffi::OsStr>,
+) -> Result<(), machine::MachineError> {
+    if !windows || opt_in == Some(std::ffi::OsStr::new("1")) {
+        return Ok(());
+    }
+    Err(machine::MachineError::Config(
         "Windows Bluetooth LE is a preview. Set STENCILCRAFT_WINDOWS_BLE_PREVIEW=1 before starting StencilCraft to enable it.".into(),
-    )
+    ))
 }
 
 #[cfg(all(
@@ -448,9 +457,7 @@ fn send_usb(
     any(target_os = "linux", target_os = "macos", target_os = "windows")
 ))]
 fn bluetooth_devices() -> Result<serde_json::Value, machine::MachineError> {
-    if !bluetooth_le_available() {
-        return Err(windows_ble_preview_disabled());
-    }
+    check_ble_preview()?;
     let devices = machine::list_ble_devices()?;
     Ok(
         serde_json::json!({"bluetooth_devices": devices.into_iter().map(|(address, model, name)| serde_json::json!({"location":address,"model":model,"name":name})).collect::<Vec<_>>()}),
@@ -475,8 +482,8 @@ fn send_bluetooth(
     target: &BluetoothTarget,
     job: &machine::CutJob,
 ) -> Result<serde_json::Value, machine::MachineError> {
-    if target.ble && !bluetooth_le_available() {
-        return Err(windows_ble_preview_disabled());
+    if target.ble {
+        check_ble_preview()?;
     }
     if caps.bluetooth != Some(true) {
         return Err(machine::MachineError::Config(
@@ -917,6 +924,22 @@ mod tests {
         assert!(settles(&[ready; 12]));
         // A job that ends with no media loaded did not finish.
         assert!(!settles(&[busy, b"2\x03", b"2\x03", b"2\x03"]));
+    }
+
+    #[test]
+    fn windows_ble_preview_requires_explicit_opt_in() {
+        use std::ffi::OsStr;
+
+        assert!(windows_ble_preview(false, None).is_ok());
+        assert!(windows_ble_preview(true, Some(OsStr::new("1"))).is_ok());
+        for unset in [None, Some(OsStr::new("0")), Some(OsStr::new("true"))] {
+            let error = windows_ble_preview(true, unset).unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("STENCILCRAFT_WINDOWS_BLE_PREVIEW=1")
+            );
+        }
     }
 
     #[test]

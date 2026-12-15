@@ -264,6 +264,30 @@ fn execute(
     }
 }
 
+/// Whether this build can offer Bluetooth LE in the Send tab.
+pub fn bluetooth_le_available() -> bool {
+    cfg!(all(
+        feature = "bluetooth",
+        any(
+            target_os = "linux",
+            target_os = "macos",
+            target_os = "windows"
+        )
+    )) && (!cfg!(windows)
+        || std::env::var_os("STENCILCRAFT_WINDOWS_BLE_PREVIEW").as_deref()
+            == Some(std::ffi::OsStr::new("1")))
+}
+
+#[cfg(all(
+    feature = "bluetooth",
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
+fn windows_ble_preview_disabled() -> machine::MachineError {
+    machine::MachineError::Config(
+        "Windows Bluetooth LE is a preview. Set STENCILCRAFT_WINDOWS_BLE_PREVIEW=1 before starting StencilCraft to enable it.".into(),
+    )
+}
+
 #[cfg(all(
     feature = "usb",
     not(any(target_arch = "wasm32", target_os = "freebsd"))
@@ -424,6 +448,9 @@ fn send_usb(
     any(target_os = "linux", target_os = "macos", target_os = "windows")
 ))]
 fn bluetooth_devices() -> Result<serde_json::Value, machine::MachineError> {
+    if !bluetooth_le_available() {
+        return Err(windows_ble_preview_disabled());
+    }
     let devices = machine::list_ble_devices()?;
     Ok(
         serde_json::json!({"bluetooth_devices": devices.into_iter().map(|(address, model, name)| serde_json::json!({"location":address,"model":model,"name":name})).collect::<Vec<_>>()}),
@@ -448,6 +475,9 @@ fn send_bluetooth(
     target: &BluetoothTarget,
     job: &machine::CutJob,
 ) -> Result<serde_json::Value, machine::MachineError> {
+    if target.ble && !bluetooth_le_available() {
+        return Err(windows_ble_preview_disabled());
+    }
     if caps.bluetooth != Some(true) {
         return Err(machine::MachineError::Config(
             "Bluetooth support is not documented for this model".into(),

@@ -4,7 +4,7 @@
 explicitly, sends them. It covers the Silhouette/Graphtec family that speaks the
 ASCII GP-GL dialect over USB (vendor `0b4d`, plus `3844` for the CAMEO 5 Alpha
 line), professional Graphtec CE cutters, and any HP-GL or DMPL sign cutter (Roland,
-USCutter, Vinyl Express, …), and Grbl G-code lasers/knife CNCs. Linux, macOS and Windows also support Bluetooth LE; Linux adds experimental Bluetooth Classic RFCOMM. Cricut machines
+USCutter, Vinyl Express, …), and Grbl G-code lasers/knife CNCs. Linux and macOS also support Bluetooth LE; Windows has an opt-in preview; Linux adds experimental Bluetooth Classic RFCOMM. Cricut machines
 have registry slots but are export-only — see [Cricut](#cricut). The driver
 architecture (CutJob, Capabilities, Protocol, Transport, DeviceRegistry) is in
 [`machine-architecture.md`](machine-architecture.md).
@@ -446,7 +446,8 @@ and were verified with the non-cutting firmware query on this user's cutter.
 
 ## Bluetooth LE on Windows
 
-In Make, select **Bluetooth LE**, then **Find Bluetooth cutters**. Windows uses
+Set `STENCILCRAFT_WINDOWS_BLE_PREVIEW=1` before launching StencilCraft to enable
+the preview. In Make, select **Bluetooth LE**, then **Find Bluetooth cutters**. Windows uses
 the address returned by discovery. The job path checks firmware and readiness
 before sending, then holds the link while it watches for completion. It reports
 completion only after motion followed by settled Ready. The wait is bounded;

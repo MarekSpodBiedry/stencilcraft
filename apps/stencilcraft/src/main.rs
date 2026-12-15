@@ -11185,10 +11185,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn pressure_slider_drag_cancel_restores_value() {
@@ -11549,10 +11546,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn shared_send_sliders_accept_input() {
@@ -11698,10 +11692,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn material_selection_updates_overrides_and_cancel_restores_selection() {
@@ -11766,10 +11757,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn material_selection_changes_encoded_dry_run_commands() {
@@ -11842,10 +11830,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn selected_model_and_mat_change_dry_run_setup() {
@@ -11948,10 +11933,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn screen_reader_actions_select_material_and_update_dry_run() {
@@ -12034,10 +12016,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn material_selector_supports_accessible_focus_and_keyboard_selection() {
@@ -12156,10 +12135,7 @@ mod tests {
             feature = "usb",
             not(any(target_arch = "wasm32", target_os = "freebsd"))
         ),
-        all(
-            feature = "bluetooth",
-            any(target_os = "linux", target_os = "macos", target_os = "windows")
-        )
+        all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
     ))]
     #[test]
     fn custom_overrides_and_bounding_box_preview_reach_dry_run_program() {
@@ -12343,10 +12319,7 @@ mod tests {
                 feature = "usb",
                 not(any(target_arch = "wasm32", target_os = "freebsd"))
             ),
-            all(
-                feature = "bluetooth",
-                any(target_os = "linux", target_os = "macos", target_os = "windows")
-            )
+            all(feature = "bluetooth", any(target_os = "linux", target_os = "macos"))
         ))]
         {
             let out = frame(&ctx, &mut app, vec![], StencilApp::send_tab);

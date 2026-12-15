@@ -1371,8 +1371,20 @@ fn main() -> Result<(), String> {
         return Ok(());
     }
 
+    #[cfg(windows)]
+    let interactive = launch_profile::is_interactive(&argv);
     let launch = launch_profile::prepare_launch(build_flavor::COMPILED, argv).map_err(|error| {
         eprintln!("StencilCraft launch profile: {error}");
+        // The Windows release executable has no console for an Explorer launch.
+        #[cfg(windows)]
+        if interactive {
+            let _ = rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title(i18n::t("StencilCraft cannot start"))
+                .set_description(launch_profile::failure_message(&error))
+                .set_buttons(rfd::MessageButtons::Ok)
+                .show();
+        }
         error.to_string()
     })?;
     if launch.is_version_query() {

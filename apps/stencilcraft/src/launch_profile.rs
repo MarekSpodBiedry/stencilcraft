@@ -23,6 +23,33 @@ pub fn prepare_launch(
     craft_nightly::prepare_launch(flavor, &spec, args, &StartupOptions::default())
 }
 
+/// Requests made by scripts must report failure without waiting for a dialog.
+#[cfg(any(windows, test))]
+pub fn is_interactive(args: &[OsString]) -> bool {
+    !args.iter().any(|arg| {
+        matches!(
+            arg.to_str(),
+            Some("--help" | "-h" | "--version" | "-V" | "--control")
+        )
+    })
+}
+
+/// Recovery advice for an interactive launch refused before the GUI starts.
+#[cfg(any(windows, test))]
+pub fn failure_message(error: &ProfileError) -> String {
+    let advice = match error {
+        ProfileError::PortableModeUnsupported { marker, path } => {
+            let folder = path.parent().unwrap_or(path);
+            format!(
+                "StencilCraft Nightly uses a separate settings profile and cannot run in portable mode. Remove {marker} from {} and restart StencilCraft Nightly.",
+                folder.display()
+            )
+        }
+        _ => "StencilCraft could not prepare its launch profile and has not started.".to_owned(),
+    };
+    format!("{advice}\n\nDetails: {error}")
+}
+
 #[cfg(test)]
 pub fn parse_startup(
     flavor: BuildFlavor,
@@ -47,6 +74,40 @@ mod tests {
             r"C:\NightlyData\profiles\stencilcraft"
         } else {
             "/nightly-data/profiles/stencilcraft"
+        }
+    }
+
+    #[test]
+    fn refused_nightly_launch_explains_how_to_recover() {
+        let folder = Path::new(absolute());
+        let error = super::ProfileError::PortableModeUnsupported {
+            marker: "portable.txt",
+            path: folder.join("portable.txt"),
+        };
+        let message = super::failure_message(&error);
+        assert!(message.contains("cannot run in portable mode"), "{message}");
+        assert!(
+            message.contains(&format!("Remove portable.txt from {}", folder.display())),
+            "{message}"
+        );
+        assert!(message.ends_with(&error.to_string()), "{message}");
+        let other = super::ProfileError::NightlyFlagsInStableBuild;
+        assert!(super::failure_message(&other).ends_with(&other.to_string()));
+    }
+
+    #[test]
+    fn startup_error_dialog_is_for_interactive_launches_only() {
+        assert!(super::is_interactive(&args(&[])));
+        assert!(super::is_interactive(&craft_nightly::launch_arguments(
+            Path::new(absolute()),
+            &args(&["cut sheet.stencilcraft"])
+        )));
+        for flag in ["--help", "-h", "--version", "-V", "--control"] {
+            assert!(!super::is_interactive(&args(&[flag])));
+            assert!(!super::is_interactive(&craft_nightly::launch_arguments(
+                Path::new(absolute()),
+                &args(&[flag])
+            )));
         }
     }
 
